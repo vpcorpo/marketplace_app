@@ -1,0 +1,60 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: marketplace-app
+    restart: unless-stopped
+    volumes:
+      - storage_data:/var/www/html/storage/app
+    ports:
+      - "8000:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      - APP_NAME=Marketplace
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_KEY=base64:pANMFmXElwilYaxbGvxWYCaFId01sT4e2wBm8VBc7Pk=
+      - APP_URL=http://localhost:8000
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=marketplace
+      - DB_USERNAME=marketplace
+      - DB_PASSWORD=secret
+      - SESSION_DRIVER=file
+      - CACHE_STORE=file
+      - QUEUE_CONNECTION=sync
+    networks:
+      - marketplace
+
+  mysql:
+    image: mysql:8.0
+    container_name: marketplace-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: marketplace
+      MYSQL_USER: marketplace
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: rootsecret
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootsecret"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - marketplace
+
+volumes:
+  mysql_data:
+  storage_data:
+
+networks:
+  marketplace:
+    driver: bridge
